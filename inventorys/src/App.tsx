@@ -1,121 +1,365 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useCallback, useMemo, useState } from 'react'
 import './App.css'
+import { AllItemsView } from './components/AllItemsView'
+import { AddBuildingModal } from './components/AddBuildingModal'
+import { AddInventoryItemModal } from './components/AddInventoryItemModal'
+import { AddContainerModal } from './components/AddContainerModal'
+import { BarcodeScannerModal } from './components/BarcodeScannerModal'
+import { BuildingsView } from './components/BuildingsView'
+import { ContainerDetailModal } from './components/ContainerDetailModal'
+import { ContainerGrid } from './components/ContainerGrid'
+import { EditBuildingModal } from './components/EditBuildingModal'
+import { EditContainerModal } from './components/EditContainerModal'
+import { EditItemModal } from './components/EditItemModal'
+import { Icon } from './components/Icon'
+import { Sidebar } from './components/Sidebar'
+import { sampleBuildings } from './data/sampleBuildings'
+import { sampleContainers } from './data/sampleContainers'
+import { useBarcodeScanner } from './hooks/useBarcodeScanner'
+import type { Building, BuildingDraft, Container, ContainerDraft, InventoryItem } from './models/inventory'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [activeNav, setActiveNav] = useState('All items')
+  const [search, setSearch] = useState('')
+  const [buildings, setBuildings] = useState<Building[]>(sampleBuildings)
+  const [containers, setContainers] = useState<Container[]>(sampleContainers)
+  const [favoriteContainerIds, setFavoriteContainerIds] = useState<number[]>([])
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false)
+  const [isAddBuildingOpen, setIsAddBuildingOpen] = useState(false)
+  const [editingContainer, setEditingContainer] = useState<Container | null>(null)
+  const [editingBuilding, setEditingBuilding] = useState<Building | null>(null)
+  const [barcode, setBarcode] = useState('')
+  const [isScannerOpen, setIsScannerOpen] = useState(false)
+  const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(null)
+  const [selectedContainer, setSelectedContainer] = useState<Container | null>(null)
+  const [editingItem, setEditingItem] = useState<InventoryItem | null>(null)
+  const [isAddInventoryItemOpen, setIsAddInventoryItemOpen] = useState(false)
+
+  const onBarcodeDetected = useCallback((value: string) => {
+    setBarcode(value)
+    setIsScannerOpen(false)
+  }, [])
+  const scanner = useBarcodeScanner(isScannerOpen, onBarcodeDetected)
+
+  const buildingsById = useMemo(() => new Map(buildings.map((building) => [building.id, building])), [buildings])
+  const getBuilding = useCallback((buildingId: string): Building => {
+    const building = buildingsById.get(buildingId)
+    if (!building) throw new Error(`Unknown building: ${buildingId}`)
+    return building
+  }, [buildingsById])
+  const selectedBuilding = selectedBuildingId ? getBuilding(selectedBuildingId) : null
+
+  const closeScanner = () => {
+    scanner.stop()
+    scanner.clearError()
+    setIsScannerOpen(false)
+  }
+
+  const openAddContainer = () => {
+    setBarcode('')
+    setIsAddModalOpen(true)
+  }
+
+  const visibleContainers = useMemo(() => containers.filter((container) => {
+    const query = search.trim().toLowerCase()
+    const building = buildingsById.get(container.buildingId)
+    const matchesSearch = !query ||
+      container.name.toLowerCase().includes(query) ||
+      container.location.toLowerCase().includes(query) ||
+      building?.name.toLowerCase().includes(query) ||
+      building?.type.toLowerCase().includes(query) ||
+      building?.address.toLowerCase().includes(query) ||
+      container.warehouseRow?.toLowerCase().includes(query) ||
+      container.inventoryItems.some((item) =>
+        item.name.toLowerCase().includes(query) ||
+        item.description?.toLowerCase().includes(query) ||
+        item.barcode?.toLowerCase().includes(query) ||
+        item.expirationDate?.includes(query)
+      )
+    const matchesBuilding = activeNav !== 'Locations' || !selectedBuildingId || container.buildingId === selectedBuildingId
+    return matchesSearch && matchesBuilding
+  }), [containers, buildingsById, search, activeNav, selectedBuildingId])
+
+  const displayedContainers = activeNav === 'Favorites'
+    ? visibleContainers.filter((container) => favoriteContainerIds.includes(container.id))
+    : visibleContainers
+
+  const toggleContainerFavorite = (container: Container) => {
+    setFavoriteContainerIds((current) => current.includes(container.id)
+      ? current.filter((id) => id !== container.id)
+      : [...current, container.id]
+    )
+  }
+
+  const allInventoryItems = useMemo(() => containers.flatMap((container) =>
+    container.inventoryItems.map((item) => ({ item, container, building: getBuilding(container.buildingId) }))
+  ), [containers, getBuilding])
+
+  const addContainer = (draft: ContainerDraft) => {
+    const itemId = Date.now()
+    setContainers((current) => [...current, {
+      id: itemId,
+      name: draft.name,
+      location: draft.location,
+      count: draft.count,
+      type: draft.type,
+      buildingId: draft.buildingId,
+      warehouseRow: getBuilding(draft.buildingId).type === 'Warehouse' ? draft.warehouseRow : undefined,
+      color: 'yellow',
+      inventoryItems: [{
+        id: itemId,
+        name: draft.name,
+        quantity: draft.count,
+      }],
+    }])
+    setBarcode('')
+    setIsAddModalOpen(false)
+  }
+
+  const saveEditedItem = (updatedItem: InventoryItem) => {
+    if (!selectedContainer) return
+
+    const updatedContainer: Container = {
+      ...selectedContainer,
+      inventoryItems: selectedContainer.inventoryItems.map((item) =>
+        item.id === updatedItem.id ? updatedItem : item
+      ),
+      count: selectedContainer.inventoryItems.reduce((total, item) =>
+        total + (item.id === updatedItem.id ? updatedItem.quantity : item.quantity), 0
+      ),
+    }
+
+    setSelectedContainer(updatedContainer)
+    setContainers((current) => current.map((container) =>
+      container.id === updatedContainer.id ? updatedContainer : container
+    ))
+    setEditingItem(null)
+  }
+
+  const updateSelectedContainer = (updateItems: (current: InventoryItem[]) => InventoryItem[]) => {
+    if (!selectedContainer) return
+
+    const inventoryItems = updateItems(selectedContainer.inventoryItems)
+    const updatedContainer = {
+      ...selectedContainer,
+      inventoryItems,
+      count: inventoryItems.reduce((total, item) => total + item.quantity, 0),
+    }
+
+    setSelectedContainer(updatedContainer)
+    setContainers((current) => current.map((container) =>
+      container.id === updatedContainer.id ? updatedContainer : container
+    ))
+  }
+
+  const addInventoryItem = (item: InventoryItem) => {
+    updateSelectedContainer((current) => [...current, item])
+    setBarcode('')
+    setIsAddInventoryItemOpen(false)
+  }
+
+  const openAddInventoryItem = () => {
+    setBarcode('')
+    setIsAddInventoryItemOpen(true)
+  }
+
+  const removeInventoryItem = (itemToRemove: InventoryItem) => {
+    updateSelectedContainer((current) => current.filter((item) => item.id !== itemToRemove.id))
+  }
+
+  const navigateTo = (page: string) => {
+    setActiveNav(page)
+    setSelectedBuildingId(null)
+  }
+
+  const navigateToItemLocation = (container: Container, building: Building) => {
+    setActiveNav('Locations')
+    setSelectedBuildingId(building.id)
+    setSelectedContainer(container)
+  }
+
+  const addBuilding = (draft: BuildingDraft) => {
+    setBuildings((current) => [...current, { ...draft, id: `building-${Date.now()}` }])
+    setIsAddBuildingOpen(false)
+  }
+
+  const saveContainerTitle = (name: string) => {
+    if (!editingContainer) return
+    const updatedContainer = { ...editingContainer, name }
+    setContainers((current) => current.map((container) =>
+      container.id === editingContainer.id ? updatedContainer : container
+    ))
+    setSelectedContainer((current) =>
+      current?.id === editingContainer.id ? updatedContainer : current
+    )
+    setEditingContainer(null)
+  }
+
+  const saveBuildingDetails = (draft: BuildingDraft) => {
+    if (!editingBuilding) return
+    setBuildings((current) => current.map((building) =>
+      building.id === editingBuilding.id ? { ...building, ...draft } : building
+    ))
+    setEditingBuilding(null)
+  }
+
+  const isLocationList = activeNav === 'Locations' && !selectedBuilding
+  const isLocationDetail = activeNav === 'Locations' && selectedBuilding !== null
+  const pageTitle = isLocationDetail && selectedBuilding ? selectedBuilding.name : activeNav
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app-shell">
+      <Sidebar
+        activeNav={activeNav}
+        itemCount={allInventoryItems.length}
+        onNavigate={navigateTo}
+      />
 
-      <div className="ticks"></div>
+      <main className="main-content">
+        <header className="topbar">
+          <div className="search-wrap">
+            <Icon name="search" size={19} />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search items..." aria-label="Search items" />
+          </div>
+        </header>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
+        <div className="content">
+          <div className="page-heading">
+            <div>
+              <p className="eyebrow">{isLocationDetail && selectedBuilding ? `LOCATIONS / ${selectedBuilding.type.toUpperCase()}` : 'MY INVENTORY'}</p>
+              <h1>{pageTitle}</h1>
+              {isLocationDetail && selectedBuilding && <p className="building-subtitle">{selectedBuilding.type} · {visibleContainers.length} containers</p>}
+              {isLocationDetail && selectedBuilding && (
+                <p className="building-address-heading">{selectedBuilding.address || 'Address not set'}</p>
+              )}
+            </div>
+            {isLocationList && (
+              <button className="add-button" onClick={() => setIsAddBuildingOpen(true)}>
+                <Icon name="plus" size={18} /><span>Add building</span>
+              </button>
+            )}
+            {activeNav === 'Containers' && (
+              <button type="button" className="add-button" aria-label="Add container" onClick={openAddContainer}>
+                <Icon name="plus" size={18} /><span>Add container</span>
+              </button>
+            )}
+            {isLocationDetail && selectedBuilding && (
+              <div className="view-actions">
+                <button type="button" className="add-button" aria-label="Add container" onClick={openAddContainer}>
+                  <Icon name="plus" size={18} /><span>Add container</span>
+                </button>
+                <button
+                  type="button"
+                  className="edit-icon-button"
+                  aria-label={`Edit ${selectedBuilding.name} name and address`}
+                  title="Edit location"
+                  onClick={() => setEditingBuilding(selectedBuilding)}
                 >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+                  <Icon name="pencil" size={16} />
+                </button>
+              </div>
+            )}
+          </div>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+          {activeNav === 'All items' ? (
+            <AllItemsView
+              items={allInventoryItems}
+              searchQuery={search}
+              onNavigateToItem={navigateToItemLocation}
+            />
+          ) : isLocationList ? (
+            <BuildingsView
+              buildings={buildings}
+              containers={containers}
+              searchQuery={search}
+              onOpenBuilding={(building) => setSelectedBuildingId(building.id)}
+              onEditBuilding={setEditingBuilding}
+            />
+          ) : (
+            <>
+              {isLocationDetail && (
+                <button className="back-to-locations" onClick={() => setSelectedBuildingId(null)}>
+                  <Icon name="map" size={15} /> All buildings
+                </button>
+              )}
+              <ContainerGrid
+                containers={displayedContainers}
+                onOpen={setSelectedContainer}
+                onEdit={setEditingContainer}
+                favoriteContainerIds={favoriteContainerIds}
+                onToggleFavorite={toggleContainerFavorite}
+                searchQuery={search.trim()}
+                getBuilding={getBuilding}
+                isFavoritesView={activeNav === 'Favorites'}
+              />
+            </>
+          )}
+        </div>
+      </main>
+
+      {isAddModalOpen && (
+        <AddContainerModal
+          buildings={buildings}
+          defaultBuildingId={selectedBuilding?.id}
+          onClose={() => { setBarcode(''); setIsAddModalOpen(false) }}
+          onAdd={addContainer}
+        />
+      )}
+
+      {isAddBuildingOpen && (
+        <AddBuildingModal onClose={() => setIsAddBuildingOpen(false)} onAdd={addBuilding} />
+      )}
+
+      {editingBuilding && (
+        <EditBuildingModal
+          building={editingBuilding}
+          onClose={() => setEditingBuilding(null)}
+          onSave={saveBuildingDetails}
+        />
+      )}
+
+      {editingContainer && (
+        <EditContainerModal
+          container={editingContainer}
+          onClose={() => setEditingContainer(null)}
+          onSave={saveContainerTitle}
+        />
+      )}
+
+      {isScannerOpen && (
+        <BarcodeScannerModal videoRef={scanner.videoRef} error={scanner.error} onClose={closeScanner} />
+      )}
+
+      {selectedContainer && (
+        <ContainerDetailModal
+          container={selectedContainer}
+          building={getBuilding(selectedContainer.buildingId)}
+          onClose={() => setSelectedContainer(null)}
+          onEditItem={setEditingItem}
+          onAddItem={openAddInventoryItem}
+          onRemoveItem={removeInventoryItem}
+        />
+      )}
+
+      {isAddInventoryItemOpen && selectedContainer && (
+        <AddInventoryItemModal
+          container={selectedContainer}
+          barcode={barcode}
+          onBarcodeChange={setBarcode}
+          onClose={() => { setBarcode(''); setIsAddInventoryItemOpen(false) }}
+          onScan={() => setIsScannerOpen(true)}
+          onAdd={addInventoryItem}
+        />
+      )}
+
+      {editingItem && selectedContainer && (
+        <EditItemModal
+          item={editingItem}
+          onClose={() => setEditingItem(null)}
+          onSave={saveEditedItem}
+        />
+      )}
+    </div>
   )
 }
 
