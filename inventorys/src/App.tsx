@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from './i18n'
+import { getFeatureFlagsSnapshot, subscribeToFeatureFlags } from './flagsmithClient'
 import './App.css'
 import { AllItemsView } from './components/AllItemsView'
 import { AddBuildingModal } from './components/AddBuildingModal'
@@ -13,6 +14,7 @@ import { ContainerGrid } from './components/ContainerGrid'
 import { EditBuildingModal } from './components/EditBuildingModal'
 import { EditContainerModal } from './components/EditContainerModal'
 import { EditItemModal } from './components/EditItemModal'
+import { FeatureFlagPanel } from './components/FeatureFlagPanel'
 import { Icon } from './components/Icon'
 import { Sidebar } from './components/Sidebar'
 import { sampleBuildings } from './data/sampleBuildings'
@@ -41,6 +43,23 @@ function App() {
   const [selectedContainer, setSelectedContainer] = useState<Container | null>(null)
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null)
   const [isAddInventoryItemOpen, setIsAddInventoryItemOpen] = useState(false)
+  const [isFeatureFlagPanelOpen, setIsFeatureFlagPanelOpen] = useState(false)
+  const serverFlags = useSyncExternalStore(subscribeToFeatureFlags, getFeatureFlagsSnapshot, getFeatureFlagsSnapshot)
+  const [featureFlagOverrides, setFeatureFlagOverrides] = useState<Record<string, boolean>>({})
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'F4') {
+        event.preventDefault()
+        setIsFeatureFlagPanelOpen((isOpen) => !isOpen)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   const onBarcodeDetected = useCallback((value: string) => {
     setBarcode(value)
@@ -423,6 +442,20 @@ function App() {
           item={editingItem}
           onClose={() => setEditingItem(null)}
           onSave={saveEditedItem}
+        />
+      )}
+
+      {import.meta.env.DEV && isFeatureFlagPanelOpen && (
+        <FeatureFlagPanel
+          onClose={() => setIsFeatureFlagPanelOpen(false)}
+          serverFlags={serverFlags}
+          overrides={featureFlagOverrides}
+          onOverride={(name, enabled) => setFeatureFlagOverrides((current) => ({ ...current, [name]: enabled }))}
+          onResetOverride={(name) => setFeatureFlagOverrides((current) => {
+            const next = { ...current }
+            delete next[name]
+            return next
+          })}
         />
       )}
     </div>

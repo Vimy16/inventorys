@@ -25,6 +25,6 @@ The app currently uses sample inventory data and keeps inventory changes in brow
 
 ## Flagsmith
 
-Flagsmith is initialized with the client-side environment key for future feature-flag use. Feature flags do not currently change front-end behavior. The Automatic updates switch is a local browser preference.
+Flagsmith feature flags control the related front-end UI, with the server value as the default. In development, press `F4` to open a panel where flags can be overridden locally for testing; use “Use server default” to clear an override. Overrides do not change Flagsmith server values. The Automatic updates switch is an independent local browser preference and is not controlled by a feature flag.
 
 Copy `inventorys/.env.example` to `inventorys/.env.local` and set `VITE_FLAGSMITH_ENVIRONMENT_KEY` to the client-side environment key from Flagsmith. The API URL defaults to `http://100.122.74.71:38764/api/v1/` and can be overridden with `VITE_FLAGSMITH_API_URL`. The environment key is intended for client-side use; do not use a server/admin key.
