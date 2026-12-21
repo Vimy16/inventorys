@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import type { BuildingDraft, BuildingType } from '../models/inventory'
 import { Icon } from './Icon'
+import { useTranslation } from 'react-i18next'
 
 type AddBuildingModalProps = {
   onClose: () => void
@@ -8,6 +9,7 @@ type AddBuildingModalProps = {
 }
 
 export function AddBuildingModal({ onClose, onAdd }: AddBuildingModalProps) {
+  const { t } = useTranslation()
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
@@ -21,18 +23,18 @@ export function AddBuildingModal({ onClose, onAdd }: AddBuildingModalProps) {
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="add-building-title" onMouseDown={(event) => event.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button>
-        <p className="eyebrow">NEW LOCATION</p>
-        <h2 id="add-building-title">Add a building</h2>
+        <button className="modal-close" onClick={onClose} aria-label={t('common.close')}><Icon name="close" size={20} /></button>
+        <p className="eyebrow">{t('form.newLocation')}</p>
+        <h2 id="add-building-title">{t('form.addBuilding')}</h2>
         <form onSubmit={submit}>
-          <label>Building name<input name="name" required autoFocus placeholder="e.g. North warehouse" /></label>
-          <label>Building type
+          <label>{t('form.buildingName')}<input name="name" required autoFocus placeholder={t('form.northWarehouse')} /></label>
+          <label>{t('form.buildingType')}
             <select name="type" defaultValue="House">
-              <option>House</option><option>Warehouse</option><option>Garage</option>
+              <option value="House">{t('type.house')}</option><option value="Warehouse">{t('type.warehouse')}</option><option value="Garage">{t('type.garage')}</option>
             </select>
           </label>
-          <label>Address<input name="address" placeholder="Street address, city, postal code" /></label>
-          <button className="submit-button" type="submit">Add building</button>
+          <label>{t('form.address')}<input name="address" placeholder={t('form.addressPlaceholder')} /></label>
+          <button className="submit-button" type="submit">{t('form.addBuilding')}</button>
         </form>
       </div>
     </div>

@@ -1094,6 +1094,84 @@
   font-weight: 800;
 }
 
+.settings-panel {
+  max-width: 760px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  overflow: hidden;
+}
+.settings-section-heading {
+  padding: 22px 24px 14px;
+  border-bottom: 1px solid #f0f1eb;
+}
+.settings-section-heading h2 {
+  margin: 4px 0 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 24px;
+}
+.settings-row {
+  min-height: 92px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 24px;
+}
+.settings-row b {
+  display: block;
+  font-size: 14px;
+}
+.settings-row p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.settings-switch {
+  width: 46px;
+  height: 26px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 13px;
+  background: #dfe3d7;
+  padding: 3px;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+.settings-switch span {
+  width: 20px;
+  height: 20px;
+  display: block;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 2px 6px rgba(58, 65, 51, 0.18);
+  transition: transform 160ms ease;
+}
+.settings-switch.active { background: var(--green); }
+.settings-switch.active span { transform: translateX(20px); }
+.settings-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.settings-switch:focus-visible {
+  outline: 3px solid rgba(93, 111, 80, 0.24);
+  outline-offset: 3px;
+}
+.language-select {
+  min-width: 150px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  padding: 0 10px;
+  font: 13px Inter, system-ui, sans-serif;
+}
+.language-select:focus-visible {
+  outline: 3px solid rgba(93, 111, 80, 0.24);
+  outline-offset: 2px;
+}
 @media (max-width: 980px) {
   .app-shell { grid-template-columns: 82px minmax(0, 1fr); }
   .sidebar { padding-inline: 12px; }
@@ -1118,7 +1196,7 @@
     padding: 8px 10px;
   }
   .brand, .sidebar-footer { display: none; }
-  .main-nav { height: 100%; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .main-nav { height: 100%; display: grid; grid-template-columns: repeat(5, 1fr); }
   .nav-item { height: 50px; }
   .topbar { height: 70px; padding: 0 16px; }
   .search-wrap { width: 100%; }

@@ -1,6 +1,7 @@
 import type { Building, Container, InventoryItem } from '../models/inventory'
 import { formatDate } from '../utils/date'
 import { Icon } from './Icon'
+import { useTranslation } from 'react-i18next'
 
 export type LocatedInventoryItem = {
   item: InventoryItem
@@ -15,6 +16,7 @@ type AllItemsViewProps = {
 }
 
 export function AllItemsView({ items, searchQuery, onNavigateToItem }: AllItemsViewProps) {
+  const { t, i18n } = useTranslation()
   const query = searchQuery.trim().toLowerCase()
   const visibleItems = items.filter(({ item, container, building }) => {
     const location = `${container.name} ${container.location} ${building.name} ${building.type} ${building.address} ${container.warehouseRow ?? ''}`.toLowerCase()
@@ -30,8 +32,8 @@ export function AllItemsView({ items, searchQuery, onNavigateToItem }: AllItemsV
     return (
       <div className="empty-state">
         <Icon name="search" size={28} />
-        <h2>{query ? 'No items found' : 'Your inventory is empty'}</h2>
-        <p>{query ? 'Try another search.' : 'Add a container and start tracking your items.'}</p>
+        <h2>{query ? t('empty.noItemsFound') : t('empty.inventoryEmpty')}</h2>
+        <p>{query ? t('common.tryAnotherSearch') : t('empty.addContainer')}</p>
       </div>
     )
   }
@@ -49,16 +51,16 @@ export function AllItemsView({ items, searchQuery, onNavigateToItem }: AllItemsV
                 <strong>{item.name}</strong>
                 {item.description && <span className="all-item-description">{item.description}</span>}
                 <span className="all-item-location">
-                  In <b>{container.name}</b> · {building.name} ({building.type})
+                  {t('itemList.in')} <b>{container.name}</b> · {building.name} ({t(`type.${building.type.toLowerCase()}`)})
                   {building.address && ` · ${building.address}`}
-                  {building.type === 'Warehouse' && container.warehouseRow && ` · Row ${container.warehouseRow}`}
+                  {building.type === 'Warehouse' && container.warehouseRow && ` · ${t('itemList.row', { row: container.warehouseRow })}`}
                   {' · '}{container.location}
                 </span>
                 {(item.barcode || item.expirationDate) && (
                   <span className="all-item-extra">
-                    {item.barcode && `Barcode ${item.barcode}`}
+                    {item.barcode && t('itemList.barcode', { barcode: item.barcode })}
                     {item.barcode && item.expirationDate && ' · '}
-                    {item.expirationDate && `Expires ${formatDate(item.expirationDate)}`}
+                    {item.expirationDate && t('itemList.expires', { date: formatDate(item.expirationDate, i18n.language) })}
                   </span>
                 )}
               </div>
@@ -67,10 +69,10 @@ export function AllItemsView({ items, searchQuery, onNavigateToItem }: AllItemsV
             <button
               type="button"
               className="item-location-link"
-              aria-label={`Go to location of ${item.name}`}
+              aria-label={t('itemList.goToLocationOf', { name: item.name })}
               onClick={() => onNavigateToItem(container, building, item)}
             >
-              Go to location
+              {t('itemList.goToLocation')}
             </button>
           </div>
         )

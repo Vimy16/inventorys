@@ -1,5 +1,6 @@
 import type { Building, Container } from '../models/inventory'
 import { Icon } from './Icon'
+import { useTranslation } from 'react-i18next'
 
 type BuildingsViewProps = {
   buildings: Building[]
@@ -10,6 +11,7 @@ type BuildingsViewProps = {
 }
 
 export function BuildingsView({ buildings, containers, searchQuery, onOpenBuilding, onEditBuilding }: BuildingsViewProps) {
+  const { t } = useTranslation()
   const query = searchQuery.trim().toLowerCase()
   const visibleBuildings = buildings.filter((building) => {
     const buildingContainers = containers.filter((container) => container.buildingId === building.id)
@@ -33,8 +35,8 @@ export function BuildingsView({ buildings, containers, searchQuery, onOpenBuildi
     return (
       <div className="empty-state">
         <Icon name="map" size={28} />
-        <h2>{query ? 'No locations found' : 'No buildings yet'}</h2>
-        <p>{query ? 'Try another search.' : 'Add a building to organize your containers.'}</p>
+        <h2>{query ? t('empty.noLocationsFound') : t('empty.noBuildings')}</h2>
+        <p>{query ? t('common.tryAnotherSearch') : t('empty.addBuilding')}</p>
       </div>
     )
   }
@@ -56,7 +58,7 @@ export function BuildingsView({ buildings, containers, searchQuery, onOpenBuildi
               type="button"
               className="building-card-open"
               onClick={() => onOpenBuilding(building)}
-              aria-label={`Open ${building.name}, ${building.type}, ${buildingContainers.length} containers`}
+              aria-label={t('building.open', { name: building.name, type: t(`type.${building.type.toLowerCase()}`), count: buildingContainers.length })}
             >
               <div className="building-icon">
                 <Icon
@@ -64,10 +66,10 @@ export function BuildingsView({ buildings, containers, searchQuery, onOpenBuildi
                   size={25}
                 />
               </div>
-              <span className="building-type">{building.type}</span>
+              <span className="building-type">{t(`type.${building.type.toLowerCase()}`)}</span>
               <strong>{building.name}</strong>
-              <span className="building-address">{building.address || 'Address not set'}</span>
-              <span className="building-container-count">{buildingContainers.length} containers</span>
+              <span className="building-address">{building.address || t('app.addressNotSet')}</span>
+              <span className="building-container-count">{t('building.containers', { count: buildingContainers.length })}</span>
               {building.type === 'Warehouse' && warehouseRows.length > 0 && (
                 <span className="warehouse-row-chips">
                   {warehouseRows.map((row) => <span className="warehouse-row-chip" key={row}>{row}</span>)}
@@ -77,8 +79,8 @@ export function BuildingsView({ buildings, containers, searchQuery, onOpenBuildi
             <button
               type="button"
               className="edit-icon-button building-edit-button"
-              aria-label={`Edit ${building.name} name and address`}
-              title="Edit location"
+              aria-label={t('building.edit', { name: building.name })}
+              title={t('app.editLocation')}
               onClick={() => onEditBuilding(building)}
             >
               <Icon name="pencil" size={16} />

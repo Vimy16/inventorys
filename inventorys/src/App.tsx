@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from './i18n'
 import './App.css'
 import { AllItemsView } from './components/AllItemsView'
 import { AddBuildingModal } from './components/AddBuildingModal'
@@ -19,8 +21,13 @@ import { useBarcodeScanner } from './hooks/useBarcodeScanner'
 import type { Building, BuildingDraft, Container, ContainerDraft, InventoryItem } from './models/inventory'
 
 function App() {
+  const { t } = useTranslation()
   const [activeNav, setActiveNav] = useState('All items')
   const [search, setSearch] = useState('')
+  const [updatesEnabled, setUpdatesEnabled] = useState(() => {
+    const saved = localStorage.getItem('inventorys-updates-enabled')
+    return saved === null ? true : saved === 'true'
+  })
   const [buildings, setBuildings] = useState<Building[]>(sampleBuildings)
   const [containers, setContainers] = useState<Container[]>(sampleContainers)
   const [favoriteContainerIds, setFavoriteContainerIds] = useState<number[]>([])
@@ -53,6 +60,10 @@ function App() {
     scanner.stop()
     scanner.clearError()
     setIsScannerOpen(false)
+  }
+
+  const changeLanguage = (language: 'en-US' | 'fr-CA') => {
+    void i18n.changeLanguage(language)
   }
 
   const openAddContainer = () => {
@@ -172,6 +183,14 @@ function App() {
     setSelectedBuildingId(null)
   }
 
+  const toggleUpdates = () => {
+    setUpdatesEnabled((current) => {
+      const next = !current
+      localStorage.setItem('inventorys-updates-enabled', String(next))
+      return next
+    })
+  }
+
   const navigateToItemLocation = (container: Container, building: Building) => {
     setActiveNav('Locations')
     setSelectedBuildingId(building.id)
@@ -205,7 +224,13 @@ function App() {
 
   const isLocationList = activeNav === 'Locations' && !selectedBuilding
   const isLocationDetail = activeNav === 'Locations' && selectedBuilding !== null
-  const pageTitle = isLocationDetail && selectedBuilding ? selectedBuilding.name : activeNav
+  const pageTitle = isLocationDetail && selectedBuilding
+    ? selectedBuilding.name
+    : activeNav === 'All items' ? t('nav.allItems')
+      : activeNav === 'Containers' ? t('nav.containers')
+        : activeNav === 'Locations' ? t('nav.locations')
+          : activeNav === 'Favorites' ? t('nav.favorites')
+            : t('nav.settings')
 
   return (
     <div className="app-shell">
@@ -219,40 +244,40 @@ function App() {
         <header className="topbar">
           <div className="search-wrap">
             <Icon name="search" size={19} />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search items..." aria-label="Search items" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('app.searchItems')} aria-label={t('app.searchItems')} />
           </div>
         </header>
 
         <div className="content">
           <div className="page-heading">
             <div>
-              <p className="eyebrow">{isLocationDetail && selectedBuilding ? `LOCATIONS / ${selectedBuilding.type.toUpperCase()}` : 'MY INVENTORY'}</p>
+              <p className="eyebrow">{activeNav === 'Settings' ? t('app.settings') : isLocationDetail && selectedBuilding ? t('app.locationCategory', { type: t(`type.${selectedBuilding.type.toLowerCase()}`).toUpperCase() }) : t('app.myInventory')}</p>
               <h1>{pageTitle}</h1>
-              {isLocationDetail && selectedBuilding && <p className="building-subtitle">{selectedBuilding.type} · {visibleContainers.length} containers</p>}
+              {isLocationDetail && selectedBuilding && <p className="building-subtitle">{t(`type.${selectedBuilding.type.toLowerCase()}`)} · {t('app.buildingContainers', { count: visibleContainers.length })}</p>}
               {isLocationDetail && selectedBuilding && (
-                <p className="building-address-heading">{selectedBuilding.address || 'Address not set'}</p>
+                <p className="building-address-heading">{selectedBuilding.address || t('app.addressNotSet')}</p>
               )}
             </div>
             {isLocationList && (
               <button className="add-button" onClick={() => setIsAddBuildingOpen(true)}>
-                <Icon name="plus" size={18} /><span>Add building</span>
+                <Icon name="plus" size={18} /><span>{t('app.addBuilding')}</span>
               </button>
             )}
             {activeNav === 'Containers' && (
-              <button type="button" className="add-button" aria-label="Add container" onClick={openAddContainer}>
-                <Icon name="plus" size={18} /><span>Add container</span>
+              <button type="button" className="add-button" aria-label={t('app.addContainer')} onClick={openAddContainer}>
+                <Icon name="plus" size={18} /><span>{t('app.addContainer')}</span>
               </button>
             )}
             {isLocationDetail && selectedBuilding && (
               <div className="view-actions">
-                <button type="button" className="add-button" aria-label="Add container" onClick={openAddContainer}>
-                  <Icon name="plus" size={18} /><span>Add container</span>
+                <button type="button" className="add-button" aria-label={t('app.addContainer')} onClick={openAddContainer}>
+                  <Icon name="plus" size={18} /><span>{t('app.addContainer')}</span>
                 </button>
                 <button
                   type="button"
                   className="edit-icon-button"
-                  aria-label={`Edit ${selectedBuilding.name} name and address`}
-                  title="Edit location"
+                  aria-label={t('building.edit', { name: selectedBuilding.name })}
+                  title={t('app.editLocation')}
                   onClick={() => setEditingBuilding(selectedBuilding)}
                 >
                   <Icon name="pencil" size={16} />
@@ -261,7 +286,48 @@ function App() {
             )}
           </div>
 
-          {activeNav === 'All items' ? (
+          {activeNav === 'Settings' ? (
+            <section className="settings-panel" aria-label={t('app.configuration')}>
+              <div className="settings-section-heading">
+                <p className="eyebrow">{t('app.configuration')}</p>
+                <h2>{t('settings.updates')}</h2>
+              </div>
+              <div className="settings-row">
+                <div>
+                  <b>{t('settings.automaticUpdates')}</b>
+                  <p>{t('settings.automaticUpdatesDescription')}</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={updatesEnabled}
+                  aria-label={t('settings.automaticUpdates')}
+                  className={updatesEnabled ? 'settings-switch active' : 'settings-switch'}
+                  onClick={toggleUpdates}
+                >
+                  <span />
+                </button>
+              </div>
+              <div className="settings-row">
+                <div>
+                  <b>{t('settings.language')}</b>
+                  <p>{t('settings.languageDescription')}</p>
+                </div>
+                <select
+                  className="language-select"
+                  value={i18n.language}
+                  aria-label={t('settings.language')}
+                  onChange={(event) => {
+                    const language = event.target.value
+                    if (language === 'en-US' || language === 'fr-CA') changeLanguage(language)
+                  }}
+                >
+                  <option value="en-US">English (US)</option>
+                  <option value="fr-CA">Français (Canada)</option>
+                </select>
+              </div>
+            </section>
+          ) : activeNav === 'All items' ? (
             <AllItemsView
               items={allInventoryItems}
               searchQuery={search}
@@ -279,7 +345,7 @@ function App() {
             <>
               {isLocationDetail && (
                 <button className="back-to-locations" onClick={() => setSelectedBuildingId(null)}>
-                  <Icon name="map" size={15} /> All buildings
+                  <Icon name="map" size={15} /> {t('app.allBuildings')}
                 </button>
               )}
               <ContainerGrid

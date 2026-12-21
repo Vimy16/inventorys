@@ -1,6 +1,7 @@
 import type { Building, Container } from '../models/inventory'
 import { ContainerCard } from './ContainerCard'
 import { Icon } from './Icon'
+import { useTranslation } from 'react-i18next'
 
 type ContainerGridProps = {
   containers: Container[]
@@ -23,12 +24,13 @@ export function ContainerGrid({
   getBuilding,
   isFavoritesView,
 }: ContainerGridProps) {
+  const { t } = useTranslation()
   if (containers.length === 0) {
     return (
       <div className="empty-state">
         <Icon name={isFavoritesView ? 'heart' : 'search'} size={28} />
-        <h2>{isFavoritesView ? (searchQuery ? 'No matching favorites' : 'No favorite containers yet') : 'No items found'}</h2>
-        <p>{isFavoritesView && !searchQuery ? 'Use the heart on a container to add it to Favorites.' : 'Try another search.'}</p>
+        <h2>{isFavoritesView ? (searchQuery ? t('empty.noMatchingFavorites') : t('empty.noFavoriteContainers')) : t('empty.noItemsFound')}</h2>
+        <p>{isFavoritesView && !searchQuery ? t('empty.favoriteHint') : t('common.tryAnotherSearch')}</p>
       </div>
     )
   }

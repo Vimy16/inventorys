@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export function useBarcodeScanner(isOpen: boolean, onDetected: (value: string) => void) {
+  const { t } = useTranslation()
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const frameRef = useRef<number | null>(null)
@@ -23,11 +25,11 @@ export function useBarcodeScanner(isOpen: boolean, onDetected: (value: string) =
 
     const start = async () => {
       if (!window.BarcodeDetector) {
-        setError('Barcode scanning is not supported by this browser. You can still enter the code manually.')
+        setError(t('scanner.unsupported'))
         return
       }
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError('Camera access is unavailable. You can still enter the code manually.')
+        setError(t('scanner.cameraUnavailable'))
         return
       }
 
@@ -67,7 +69,7 @@ export function useBarcodeScanner(isOpen: boolean, onDetected: (value: string) =
 
         frameRef.current = requestAnimationFrame(() => void scan())
       } catch {
-        setError('Camera permission was denied or no camera is available.')
+        setError(t('scanner.permissionDenied'))
       }
     }
 
@@ -76,7 +78,7 @@ export function useBarcodeScanner(isOpen: boolean, onDetected: (value: string) =
       cancelled = true
       stop()
     }
-  }, [isOpen, onDetected])
+  }, [isOpen, onDetected, t])
 
   return { videoRef, error, stop, clearError }
 }

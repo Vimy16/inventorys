@@ -43,6 +43,7 @@ Thumbs.db
 # Env
 .env
 .env.*
+!inventorys/.env.example
 
 # Publish output
 publish/

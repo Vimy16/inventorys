@@ -1,4 +1,5 @@
 import { Icon } from './Icon'
+import { useTranslation } from 'react-i18next'
 
 type SidebarProps = {
   activeNav: string
@@ -7,11 +8,13 @@ type SidebarProps = {
 }
 
 export function Sidebar({ activeNav, itemCount, onNavigate }: SidebarProps) {
+  const { t } = useTranslation()
   const navItems = [
-    ['All items', 'grid'],
-    ['Containers', 'box'],
-    ['Locations', 'map'],
-    ['Favorites', 'heart'],
+    { name: 'All items', key: 'allItems', icon: 'grid' },
+    { name: 'Containers', key: 'containers', icon: 'box' },
+    { name: 'Locations', key: 'locations', icon: 'map' },
+    { name: 'Favorites', key: 'favorites', icon: 'heart' },
+    { name: 'Settings', key: 'settings', icon: 'settings' },
   ]
 
   return (
@@ -20,23 +23,24 @@ export function Sidebar({ activeNav, itemCount, onNavigate }: SidebarProps) {
         <div className="brand-mark"><Icon name="box" size={21} /></div>
         <span>Inventorys</span>
       </div>
-      <nav className="main-nav" aria-label="Main navigation">
-        {navItems.map(([label, icon]) => (
+      <nav className="main-nav" aria-label={t('nav.main')}>
+        {navItems.map(({ name, key, icon }) => (
           <button
-            key={label}
-            className={activeNav === label ? 'nav-item active' : 'nav-item'}
-            onClick={() => onNavigate(label)}
+            key={name}
+            className={activeNav === name ? 'nav-item active' : 'nav-item'}
+            aria-label={t(`nav.${key}`)}
+            onClick={() => onNavigate(name)}
           >
             <Icon name={icon} />
-            <span>{label}</span>
-            {label === 'All items' && <strong>{itemCount}</strong>}
+            <span>{t(`nav.${key}`)}</span>
+            {name === 'All items' && <strong>{itemCount}</strong>}
           </button>
         ))}
       </nav>
       <div className="sidebar-footer">
         <div className="profile">
           <div className="avatar">AM</div>
-          <div><b>Alex Morgan</b><span>Personal space</span></div>
+          <div><b>Alex Morgan</b><span>{t('profile.personalSpace')}</span></div>
         </div>
       </div>
     </aside>

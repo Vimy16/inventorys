@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { Building, ContainerDraft, ContainerType } from '../models/inventory'
 import { Icon } from './Icon'
+import { useTranslation } from 'react-i18next'
 
 type AddContainerModalProps = {
   buildings: Building[]
@@ -10,6 +11,7 @@ type AddContainerModalProps = {
 }
 
 export function AddContainerModal({ buildings, defaultBuildingId, onClose, onAdd }: AddContainerModalProps) {
+  const { t } = useTranslation()
   const [buildingId, setBuildingId] = useState(defaultBuildingId ?? buildings[0]?.id ?? '')
   const selectedBuilding = buildings.find((building) => building.id === buildingId)
 
@@ -31,31 +33,31 @@ export function AddContainerModal({ buildings, defaultBuildingId, onClose, onAdd
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onMouseDown={(event) => event.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button>
-        <p className="eyebrow">NEW INVENTORY</p>
-        <h2 id="modal-title">Add a container</h2>
+        <button className="modal-close" onClick={onClose} aria-label={t('common.close')}><Icon name="close" size={20} /></button>
+        <p className="eyebrow">{t('form.newInventory')}</p>
+        <h2 id="modal-title">{t('form.addContainer')}</h2>
         <form onSubmit={submit}>
-          <label>Name<input name="name" required placeholder="e.g. Camera equipment" /></label>
-          <label>Location<input name="location" required placeholder="e.g. Studio shelf" /></label>
-          <label>Building
+          <label>{t('form.name')}<input name="name" required placeholder={t('form.cameraEquipment')} /></label>
+          <label>{t('form.location')}<input name="location" required placeholder={t('form.studioShelf')} /></label>
+          <label>{t('form.building')}
             <select name="buildingId" value={buildingId} onChange={(event) => setBuildingId(event.target.value)} required>
               {buildings.map((building) => (
-                <option key={building.id} value={building.id}>{building.name} ({building.type})</option>
+                <option key={building.id} value={building.id}>{building.name} ({t(`type.${building.type.toLowerCase()}`)})</option>
               ))}
             </select>
           </label>
           {selectedBuilding?.type === 'Warehouse' && (
-            <label>Warehouse row ID (optional)<input name="warehouseRow" placeholder="e.g. A1, A2, B3" /></label>
+            <label>{t('form.warehouseRow')}<input name="warehouseRow" placeholder={t('form.rowExample')} /></label>
           )}
           <div className="form-row">
-            <label>Type
+            <label>{t('form.type')}
               <select name="type" defaultValue="Box">
-                <option>Box</option><option>Drawer</option><option>Shelf</option><option>Bag</option><option>Fridge</option>
+                <option value="Box">{t('type.box')}</option><option value="Drawer">{t('type.drawer')}</option><option value="Shelf">{t('type.shelf')}</option><option value="Bag">{t('type.bag')}</option><option value="Fridge">{t('type.fridge')}</option>
               </select>
             </label>
-            <label>Item count<input name="count" type="number" min="1" defaultValue="1" required /></label>
+            <label>{t('form.itemCount')}<input name="count" type="number" min="1" defaultValue="1" required /></label>
           </div>
-          <button className="submit-button" type="submit">Add container</button>
+          <button className="submit-button" type="submit">{t('form.addContainer')}</button>
         </form>
       </div>
     </div>
